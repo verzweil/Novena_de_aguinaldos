@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Novena de Aguinaldos</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF6F0;
+      --card-bg: #FFFFFF;
+      --burgundy: #6B1D2A;
+      --burgundy-dark: #4D121D;
+      --gold: #C59B48;
+      --pine: #1F4037;
+      --ink: #2C221E;
+      --ink-muted: #665850;
+      --border-warm: #E8DEC8;
+      --reading-scale: 1;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--ink);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-serif-prayer {
+      font-family: 'Cormorant Garamond', Georgia, Cambria, 'Times New Roman', serif;
+    }
+
+    .prayer-body {
+      font-size: calc(1.125rem * var(--reading-scale));
+      line-height: 1.82;
+      color: var(--ink);
+    }
+
+    .gozo-body {
+      font-size: calc(1.1rem * var(--reading-scale));
+      line-height: 1.75;
+    }
+
+    .hero-surface {
+      background:
+        radial-gradient(ellipse 65% 55% at 18% 75%, rgba(217, 155, 67, 0.34), transparent 70%),
+        radial-gradient(ellipse 60% 50% at 85% 30%, rgba(197, 155, 72, 0.22), transparent 65%),
+        linear-gradient(155deg, #241016 0%, #4A1520 52%, #192E28 100%);
+    }
+
+    .section-anchor {
+      scroll-margin-top: 76px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      z-index: 60;
+      background: rgba(197, 155, 72, 0.15);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), #E6C77B);
+      transition: width 0.1s linear;
+    }
+
+    .card-warm {
+      background: var(--card-bg);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 10px 30px -18px rgba(44, 34, 30, 0.18);
+    }
+
+    .coro-pill {
+      background: linear-gradient(135deg, #FBF4E4 0%, #F4E7C8 100%);
+      border-left: 4px solid var(--gold);
+      border-top: 1px solid #E7D5AA;
+      border-right: 1px solid #E7D5AA;
+      border-bottom: 1px solid #E7D5AA;
+    }
+
+    .nav-btn.active {
+      background-color: var(--burgundy);
+      color: #FFFFFF;
+    }
+
+    .day-pill.active {
+      background-color: var(--burgundy);
+      color: #FFFFFF;
+      border-color: var(--burgundy);
+      box-shadow: 0 4px 12px rgba(107, 29, 42, 0.25);
+    }
+
+    .song-tab.active {
+      background-color: var(--pine);
+      color: #FFFFFF;
+      border-color: var(--pine);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="progress-track" aria-hidden="true">
+    <div id="readingProgress" class="progress-bar"></div>
+  </div>
+
+  <!-- Hero Section -->
+  <header class="hero-surface relative w-full overflow-hidden text-white">
+    <div class="relative z-10 max-w-4xl mx-auto px-5 py-16 sm:py-20 text-center">
+      <p class="uppercase tracking-[0.22em] text-xs sm:text-sm font-medium text-amber-200/95 mb-3">
+        Tradición Navideña · 16 al 24 de Diciembre
+      </p>
+      <h1 class="font-serif-prayer text-4xl sm:text-6xl font-bold tracking-tight text-white drop-shadow-sm">
+        Novena de Aguinaldos
+      </h1>
+      <div class="w-20 h-0.5 bg-amber-300/80 mx-auto my-5 rounded-full"></div>
+
+      <div id="heroStatusBadge" class="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-sm sm:text-base text-amber-50 font-medium shadow-sm">
+        <span id="heroStatusText">Cargando novena...</span>
+      </div>
+
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+        <a
+          href="#parte-1"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-900 font-semibold text-sm transition shadow-md"
+        >
+          Comenzar la oración
+        </a>
+        <a
+          href="#parte-2"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 font-medium text-sm transition backdrop-blur-sm"
+        >
+          Ver consideración de hoy
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Navigation Bar -->
+  <nav
+    aria-label="Partes de la Novena"
+    class="sticky top-0 z-40 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-[#E8DEC8] shadow-sm"
+  >
+    <div class="max-w-5xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div id="navLinks" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <a href="#parte-1" data-section="parte-1" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">1. Todos los días</a>
+        <a href="#parte-2" data-section="parte-2" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">2. Consideración</a>
+        <a href="#parte-3" data-section="parte-3" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">3. Virgen</a>
+        <a href="#parte-4" data-section="parte-4" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">4. San José</a>
+        <a href="#parte-5" data-section="parte-5" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">5. Gozos</a>
+        <a href="#parte-6" data-section="parte-6" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">6. Niño Jesús</a>
+        <a href="#parte-7" data-section="parte-7" class="nav-btn shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-[#4A3B35] hover:bg-[#EFE5D1] transition">7. Villancicos</a>
+      </div>
+
+      <div class="shrink-0 flex items-center gap-1 border-l border-[#E8DEC8] pl-2" aria-label="Tamaño de letra">
+        <button id="fontDecBtn" type="button" title="Reducir letra" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold text-[#4A3B35] hover:bg-[#EFE5D1] transition">A-</button>
+        <button id="fontIncBtn" type="button" title="Aumentar letra" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold text-[#4A3B35] hover:bg-[#EFE5D1] transition">A+</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 sm:space-y-10">
+
+    <!-- Error / Load State Banner -->
+    <div id="loadErrorBanner" class="hidden rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-900">
+      <p class="font-semibold mb-1">No se pudo cargar <code class="font-mono text-xs bg-red-100 px-1.5 py-0.5 rounded">Novena de aguinaldos.json</code></p>
+      <p class="text-red-800/90">
+        Asegúrate de que ambos archivos estén en la misma carpeta y que la página se abra desde un servidor web (por ejemplo, GitHub Pages o <code class="font-mono text-xs bg-red-100 px-1.5 py-0.5 rounded">python -m http.server</code>).
+      </p>
+    </div>
+
+    <!-- 1. Oración para todos los días -->
+    <section id="parte-1" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="w-8 h-8 rounded-full bg-[#6B1D2A] text-white text-sm font-semibold flex items-center justify-center shrink-0">1</span>
+        <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#6B1D2A]">Oración para todos los días</h2>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-5 rounded-full"></div>
+      <p id="text-part-1" class="prayer-body whitespace-pre-line text-[#665850]">Cargando...</p>
+    </section>
+
+    <!-- 2. Consideraciones para cada día -->
+    <section id="parte-2" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-full bg-[#6B1D2A] text-white text-sm font-semibold flex items-center justify-center shrink-0">2</span>
+          <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#6B1D2A]">Consideraciones para cada día</h2>
+        </div>
+        <span id="considerationDayBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#F3EAD6] text-[#6B1D2A] border border-[#E7D5AA]">
+          Detectando día...
+        </span>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-5 rounded-full"></div>
+
+      <div class="rounded-xl bg-[#FAF6F0] border border-[#E8DEC8] p-3.5 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm text-[#665850]">
+          <svg class="w-4 h-4 text-[#C59B48] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Fecha seleccionada: <strong id="activeDateLabel" class="text-[#2C221E]"></strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input
+            type="date"
+            id="datePickerInput"
+            aria-label="Seleccionar fecha"
+            class="px-2.5 py-1 rounded-lg border border-[#D8CBB0] bg-white text-xs sm:text-sm text-[#2C221E] focus:outline-none focus:ring-2 focus:ring-[#C59B48]"
+          />
+          <button type="button" id="resetTodayBtn" class="px-3 py-1 rounded-lg bg-[#6B1D2A] hover:bg-[#4D121D] text-white text-xs sm:text-sm font-medium transition">
+            Hoy
+          </button>
+        </div>
+      </div>
+
+      <div id="considerationContent"></div>
+
+      <div class="mt-7 pt-5 border-t border-[#E8DEC8]">
+        <p class="text-xs uppercase tracking-wider text-[#665850] font-medium mb-3">
+          Explorar cualquier día de la novena (16 al 24 de diciembre)
+        </p>
+        <div id="daySelectorRow" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 3. Oración a la Santísima Virgen -->
+    <section id="parte-3" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="w-8 h-8 rounded-full bg-[#6B1D2A] text-white text-sm font-semibold flex items-center justify-center shrink-0">3</span>
+        <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#6B1D2A]">Oración a la Santísima Virgen</h2>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-5 rounded-full"></div>
+      <p id="text-part-3" class="prayer-body whitespace-pre-line text-[#665850]">Cargando...</p>
+    </section>
+
+    <!-- 4. Oración a San José -->
+    <section id="parte-4" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="w-8 h-8 rounded-full bg-[#6B1D2A] text-white text-sm font-semibold flex items-center justify-center shrink-0">4</span>
+        <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#6B1D2A]">Oración a San José</h2>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-5 rounded-full"></div>
+      <p id="text-part-4" class="prayer-body whitespace-pre-line text-[#665850]">Cargando...</p>
+    </section>
+
+    <!-- 5. Gozos -->
+    <section id="parte-5" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-full bg-[#6B1D2A] text-white text-sm font-semibold flex items-center justify-center shrink-0">5</span>
+          <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#6B1D2A]">Gozos</h2>
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#FBF4E4] text-[#7A5919] border border-[#E7D5AA]">
+          Incluye Coro entre cada gozo
+        </span>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-6 rounded-full"></div>
+      <div id="gozosContainer" class="space-y-5"></div>
+    </section>
+
+    <!-- 6. Oración al Niño Jesús -->
+    <section id="parte-6" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="w-8 h-8 rounded-full bg-[#6B1D2A] text-white text-sm font-semibold flex items-center justify-center shrink-0">6</span>
+        <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#6B1D2A]">Oración al Niño Jesús</h2>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-5 rounded-full"></div>
+      <p id="text-part-6" class="prayer-body whitespace-pre-line text-[#665850]">Cargando...</p>
+    </section>
+
+    <!-- 7. Villancicos -->
+    <section id="parte-7" class="section-anchor card-warm rounded-2xl p-6 sm:p-9">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="w-8 h-8 rounded-full bg-[#1F4037] text-white text-sm font-semibold flex items-center justify-center shrink-0">7</span>
+        <h2 class="font-serif-prayer text-2xl sm:text-3xl font-bold text-[#1F4037]">Villancicos</h2>
+      </div>
+      <div class="w-12 h-0.5 bg-[#C59B48] mb-5 rounded-full"></div>
+
+      <div id="villancicoTabs" class="flex flex-wrap gap-2 mb-5"></div>
+
+      <!-- Embedded YouTube Player Window -->
+      <div class="rounded-2xl overflow-hidden bg-stone-950 border border-[#E8DEC8] shadow-inner">
+        <div class="relative w-full" style="padding-top: 56.25%;">
+          <iframe
+            id="youtubeFrame"
+            class="absolute inset-0 w-full h-full"
+            src=""
+            title="Villancico"
+            frameborder="0"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#665850]">
+        <span id="currentSongTitle" class="font-medium text-[#2C221E]"></span>
+        <a
+          id="currentSongExternal"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 text-[#6B1D2A] hover:underline font-medium"
+        >
+          Abrir en YouTube
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-[#E8DEC8] bg-[#F4EDE0] py-8 px-4 text-center text-xs sm:text-sm text-[#665850]">
+    <p class="font-serif-prayer text-lg text-[#6B1D2A] font-semibold mb-1">
+      ¡Ven a nuestras almas! ¡Ven, no tardes tanto!
+    </p>
+    <p class="mb-4">Novena de Aguinaldos tradicional · Del 16 al 24 de diciembre</p>
+    <button
+      id="backToTopBtn"
+      type="button"
+      class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white border border-[#D8CBB0] text-[#4A3B35] hover:bg-[#FAF6F0] transition font-medium"
+    >
+      Volver arriba ↑
+    </button>
+  </footer>
+
+  <script>
+    const JSON_URL = "./Novena%20de%20aguinaldos.json";
+
+    const MONTHS_ES = [
+      "enero", "febrero", "marzo", "abril", "mayo", "junio",
+      "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    ];
+
+    // Reading scale preference
+    let readingScale = 1;
+    function applyReadingScale() {
+      document.documentElement.style.setProperty("--reading-scale", readingScale.toFixed(2));
+      try { localStorage.setItem("novena_scale", String(readingScale)); } catch (e) {}
+    }
+
+    try {
+      const savedScale = parseFloat(localStorage.getItem("novena_scale"));
+      if (!isNaN(savedScale) && savedScale >= 0.8 && savedScale <= 1.5) {
+        readingScale = savedScale;
+        applyReadingScale();
+      }
+    } catch (e) {}
+
+    document.getElementById("fontDecBtn").addEventListener("click", () => {
+      readingScale = Math.max(0.85, readingScale - 0.1);
+      applyReadingScale();
+    });
+    document.getElementById("fontIncBtn").addEventListener("click", () => {
+      readingScale = Math.min(1.45, readingScale + 0.1);
+      applyReadingScale();
+    });
+
+    function toInputDateValue(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatSpanishDate(dateObj) {
+      return `${dateObj.getDate()} de ${MONTHS_ES[dateObj.getMonth()]} de ${dateObj.getFullYear()}`;
+    }
+
+    function evaluateNovenaDate(dateObj) {
+      const year = dateObj.getFullYear();
+      const month = dateObj.getMonth(); // 0-indexed (11 = December)
+      const day = dateObj.getDate();
+
+      if (month === 11 && day >= 16 && day <= 24) {
+        return {
+          inNovena: true,
+          dayNumber: day - 15, // Dec 16 -> 1 ... Dec 24 -> 9
+          daysRemaining: 0
+        };
+      }
+
+      const todayMidnight = new Date(year, month, day);
+      const targetYear = (month === 11 && day > 24) ? year + 1 : year;
+      const nextDec16 = new Date(targetYear, 11, 16);
+      const daysRemaining = Math.round((nextDec16.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24));
+
+      return {
+        inNovena: false,
+        dayNumber: null,
+        daysRemaining,
+        targetYear
+      };
+    }
+
+    function getYouTubeId(url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.hostname.includes("youtu.be")) {
+          return parsed.pathname.slice(1);
+        }
+        return parsed.searchParams.get("v") || "";
+      } catch (e) {
+        const match = String(url).match(/[?&]v=([^&]+)/);
+        return match ? match[1] : "";
+      }
+    }
+
+    // Build an embed URL that avoids Error 153 on HTTPS/GitHub Pages
+    function buildYouTubeEmbedUrl(videoId) {
+      const params = new URLSearchParams({ rel: "0", modestbranding: "1" });
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        params.set("origin", window.location.origin);
+      }
+      return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+    }
+
+    function initApp(novena) {
+      // Static prayer sections
+      const staticMap = [
+        ["text-part-1", "1. Oración para todos los días"],
+        ["text-part-3", "3. Oración a la Santísima Virgen"],
+        ["text-part-4", "4. Oración a San José"],
+        ["text-part-6", "6. Oración al Niño Jesús"]
+      ];
+      staticMap.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.textContent = novena[key] || "";
+        el.classList.remove("text-[#665850]");
+      });
+
+      // Part 2: Consideraciones
+      const consideraciones = novena["2. Consideraciones para cada día"] || {};
+      const heroStatusText = document.getElementById("heroStatusText");
+      const considerationDayBadge = document.getElementById("considerationDayBadge");
+      const activeDateLabel = document.getElementById("activeDateLabel");
+      const datePickerInput = document.getElementById("datePickerInput");
+      const considerationContent = document.getElementById("considerationContent");
+      const daySelectorRow = document.getElementById("daySelectorRow");
+
+      function updateDayPillHighlight(dayNumber) {
+        daySelectorRow.querySelectorAll(".day-pill").forEach((pill) => {
+          pill.classList.toggle("active", dayNumber !== null && Number(pill.dataset.day) === dayNumber);
+        });
+      }
+
+      function renderForDate(dateObj) {
+        const info = evaluateNovenaDate(dateObj);
+        datePickerInput.value = toInputDateValue(dateObj);
+        activeDateLabel.textContent = formatSpanishDate(dateObj);
+        considerationContent.innerHTML = "";
+
+        if (info.inNovena) {
+          const key = `Día ${info.dayNumber}`;
+          const decDay = 15 + info.dayNumber;
+
+          heroStatusText.textContent = `${decDay} de diciembre · ${key} de la Novena`;
+          considerationDayBadge.textContent = `${key} · ${decDay} de diciembre`;
+          considerationDayBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#1F4037] text-white";
+
+          const heading = document.createElement("h3");
+          heading.className = "font-serif-prayer text-2xl sm:text-3xl font-semibold text-[#2C221E] mb-4";
+          heading.textContent = `${key} (${decDay} de diciembre)`;
+
+          const para = document.createElement("p");
+          para.className = "prayer-body whitespace-pre-line";
+          para.textContent = consideraciones[key] || "";
+
+          considerationContent.appendChild(heading);
+          considerationContent.appendChild(para);
+          updateDayPillHighlight(info.dayNumber);
+        } else {
+          const labelDays = info.daysRemaining === 1 ? "día" : "días";
+          heroStatusText.textContent = `Faltan ${info.daysRemaining} ${labelDays} para el próximo 16 de diciembre`;
+          considerationDayBadge.textContent = `Fuera de fecha · ${info.daysRemaining} ${labelDays} restantes`;
+          considerationDayBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-[#F3EAD6] text-[#6B1D2A] border border-[#E7D5AA]";
+
+          const box = document.createElement("div");
+          box.className = "rounded-2xl bg-gradient-to-br from-[#FBF4E4] to-[#F3E6C8] border border-[#E7D5AA] p-6 sm:p-8 text-center";
+
+          const countNum = document.createElement("div");
+          countNum.className = "font-serif-prayer text-5xl sm:text-6xl font-bold text-[#6B1D2A] mb-2";
+          countNum.textContent = String(info.daysRemaining);
+
+          const countLabel = document.createElement("p");
+          countLabel.className = "text-base sm:text-lg font-semibold text-[#2C221E] mb-2";
+          countLabel.textContent = info.daysRemaining === 1
+            ? `Falta 1 día para el próximo 16 de diciembre de ${info.targetYear}`
+            : `Faltan ${info.daysRemaining} días para el próximo 16 de diciembre de ${info.targetYear}`;
+
+          const note = document.createElement("p");
+          note.className = "text-sm text-[#665850] max-w-md mx-auto";
+          note.textContent = "Las consideraciones diarias se muestran automáticamente del 16 al 24 de diciembre. También puedes seleccionar cualquier día (Día 1 al Día 9) abajo para leerlo.";
+
+          box.appendChild(countNum);
+          box.appendChild(countLabel);
+          box.appendChild(note);
+          considerationContent.appendChild(box);
+          updateDayPillHighlight(null);
+        }
+      }
+
+      daySelectorRow.innerHTML = "";
+      for (let i = 1; i <= 9; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.day = String(i);
+        btn.className = "day-pill px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-[#D8CBB0] bg-white text-[#4A3B35] hover:bg-[#F3EAD6] transition";
+        btn.textContent = `Día ${i} (${15 + i} dic)`;
+        btn.addEventListener("click", () => {
+          renderForDate(new Date(new Date().getFullYear(), 11, 15 + i));
+        });
+        daySelectorRow.appendChild(btn);
+      }
+
+      datePickerInput.addEventListener("change", (e) => {
+        const val = e.target.value;
+        if (!val) return;
+        const parts = val.split("-").map(Number);
+        if (parts.length === 3) {
+          renderForDate(new Date(parts[0], parts[1] - 1, parts[2]));
+        }
+      });
+
+      document.getElementById("resetTodayBtn").addEventListener("click", () => {
+        renderForDate(new Date());
+      });
+
+      renderForDate(new Date());
+
+      // Part 5: Gozos with Coro between each Gozo
+      const gozosObj = novena["5. Gozos"] || {};
+      const coroText = gozosObj["Coro"] || "";
+      const gozosContainer = document.getElementById("gozosContainer");
+      gozosContainer.innerHTML = "";
+
+      function createCoroBlock(labelSuffix) {
+        const coroDiv = document.createElement("div");
+        coroDiv.className = "coro-pill rounded-xl px-5 py-4";
+
+        const label = document.createElement("div");
+        label.className = "text-[11px] uppercase tracking-[0.16em] font-semibold text-[#8A641B] mb-1";
+        label.textContent = labelSuffix ? `Coro · ${labelSuffix}` : "Coro";
+
+        const p = document.createElement("p");
+        p.className = "font-serif-prayer italic font-semibold text-[#4D121D] gozo-body";
+        p.textContent = coroText;
+
+        coroDiv.appendChild(label);
+        coroDiv.appendChild(p);
+        return coroDiv;
+      }
+
+      gozosContainer.appendChild(createCoroBlock("Todos"));
+
+      for (let i = 1; i <= 12; i++) {
+        const key = `No. ${i}`;
+        const verseText = gozosObj[key];
+        if (!verseText) continue;
+
+        const card = document.createElement("div");
+        card.className = "rounded-xl bg-[#FAF6F0]/70 border border-[#E8DEC8] px-5 py-4";
+
+        const header = document.createElement("div");
+        header.className = "text-xs font-semibold text-[#6B1D2A] uppercase tracking-wider mb-1.5";
+        header.textContent = key;
+
+        const p = document.createElement("p");
+        p.className = "gozo-body text-[#2C221E]";
+        p.textContent = verseText;
+
+        card.appendChild(header);
+        card.appendChild(p);
+        gozosContainer.appendChild(card);
+        gozosContainer.appendChild(createCoroBlock(""));
+      }
+
+      // Part 7: Villancicos
+      const villancicosObj = novena["7. Villancicos"] || {};
+      const songEntries = Object.entries(villancicosObj);
+      const tabsContainer = document.getElementById("villancicoTabs");
+      const youtubeFrame = document.getElementById("youtubeFrame");
+      const currentSongTitle = document.getElementById("currentSongTitle");
+      const currentSongExternal = document.getElementById("currentSongExternal");
+
+      function selectSong(index) {
+        const [title, url] = songEntries[index];
+        const videoId = getYouTubeId(url);
+        youtubeFrame.src = videoId ? buildYouTubeEmbedUrl(videoId) : "";
+        youtubeFrame.title = title;
+        currentSongTitle.textContent = `Reproduciendo: ${title}`;
+        currentSongExternal.href = url;
+
+        tabsContainer.querySelectorAll(".song-tab").forEach((btn, idx) => {
+          btn.classList.toggle("active", idx === index);
+        });
+      }
+
+      tabsContainer.innerHTML = "";
+      songEntries.forEach(([title], idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "song-tab px-4 py-2 rounded-full text-xs sm:text-sm font-medium border border-[#D8CBB0] bg-white text-[#2C221E] hover:bg-[#EAF1EE] transition";
+        btn.textContent = title;
+        btn.addEventListener("click", () => selectSong(idx));
+        tabsContainer.appendChild(btn);
+      });
+
+      if (songEntries.length > 0) {
+        selectSong(0);
+      }
+    }
+
+    // Load external JSON (handles optional trailing commas safely)
+    async function loadNovena() {
+      try {
+        const response = await fetch(JSON_URL);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const rawText = await response.text();
+        const cleanText = rawText.replace(/,\s*([}\]])/g, "$1");
+        const parsed = JSON.parse(cleanText);
+        const novena = parsed["Novena de aguinaldos"];
+        if (!novena) {
+          throw new Error("Missing root key 'Novena de aguinaldos'");
+        }
+        initApp(novena);
+      } catch (err) {
+        document.getElementById("loadErrorBanner").classList.remove("hidden");
+        document.getElementById("heroStatusText").textContent = "Error al cargar los datos de la novena";
+      }
+    }
+
+    // Scroll progress bar & active navigation highlight
+    const progressBar = document.getElementById("readingProgress");
+    const navAnchors = Array.from(document.querySelectorAll("#navLinks a[data-section]"));
+    const sections = navAnchors.map((a) => document.getElementById(a.dataset.section)).filter(Boolean);
+
+    function onScroll() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      progressBar.style.width = `${pct}%`;
+
+      let currentId = sections[0] ? sections[0].id : "";
+      for (const sec of sections) {
+        if (sec.getBoundingClientRect().top <= 140) {
+          currentId = sec.id;
+        }
+      }
+      navAnchors.forEach((a) => {
+        a.classList.toggle("active", a.dataset.section === currentId);
+      });
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    document.getElementById("backToTopBtn").addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    loadNovena();
+  </script>
+</body>
+</html>
