@@ -295,6 +295,10 @@
       margin: 0;
     }
 
+    .content-box p + p {
+      margin-top: 12px;
+    }
+
     .day-badge {
       display: inline-block;
       margin-bottom: 12px;
@@ -349,6 +353,10 @@
       border-left: 4px solid var(--gold);
       color: var(--accent-dark);
       font-weight: 700;
+    }
+
+    .prayer-rezo {
+      margin-top: 16px;
     }
 
     /* Section 7 embedded player */
@@ -713,6 +721,40 @@
       return regexMatch ? regexMatch[1] : "";
     }
 
+    function renderParagraphBlocks(input) {
+      if (Array.isArray(input)) {
+        return input
+          .map((line) => `<p>${escapeHtml(String(line || "").trim()).replace(/\n/g, "<br>")}</p>`)
+          .join("");
+      }
+      return String(input || "")
+        .split(/\n\s*\n/)
+        .map((block) => `<p>${escapeHtml(block.trim()).replace(/\n/g, "<br>")}</p>`)
+        .join("");
+    }
+
+    function renderLinesAsHtml(input) {
+      if (Array.isArray(input)) {
+        return input.map((line) => escapeHtml(String(line || "").trim())).join("<br>");
+      }
+      return escapeHtml(String(input || "")).replace(/\n/g, "<br>");
+    }
+
+    function renderPrayerSection(container, sectionData) {
+      if (typeof sectionData === "string") {
+        container.innerHTML = renderParagraphBlocks(sectionData);
+        return;
+      }
+
+      const prayerHtml = renderParagraphBlocks(sectionData?.["Oración"] || []);
+      const rezoText = sectionData?.["Rezo"] || "";
+      const rezoHtml = rezoText
+        ? `<div class="gozo-coro prayer-rezo">${escapeHtml(String(rezoText).trim())}</div>`
+        : "";
+
+      container.innerHTML = `${prayerHtml}${rezoHtml}`;
+    }
+
     function renderVillancicosPlayer(container, villancicos) {
       const entries = Object.entries(villancicos).filter(([, url]) => Boolean(url));
       if (!entries.length) {
@@ -792,8 +834,10 @@
       const data = rootData["Novena de aguinaldos"] || rootData;
 
       // Section 1
-      const c1 = document.getElementById("content-1");
-      c1.innerHTML = `<p>${escapeHtml(data["1. Oración para todos los días"] || "")}</p>`;
+      renderPrayerSection(
+        document.getElementById("content-1"),
+        data["1. Oración para todos los días"]
+      );
 
       // Section 2
       const c2 = document.getElementById("content-2");
@@ -804,7 +848,7 @@
         const dayKey = `Día ${dayNum}`;
         c2.innerHTML = `
           <span class="day-badge">${dayKey} de 9</span>
-          <p>${escapeHtml(considerations[dayKey] || "")}</p>
+          ${renderParagraphBlocks(considerations[dayKey] || [])}
         `;
       } else {
         const daysLeft = getDaysUntilNextDec16();
@@ -819,40 +863,43 @@
       }
 
       // Section 3
-      const c3 = document.getElementById("content-3");
-      c3.innerHTML = `<p>${escapeHtml(data["3. Oración a la Santísima Virgen"] || "")}</p>`;
+      renderPrayerSection(
+        document.getElementById("content-3"),
+        data["3. Oración a la Santísima Virgen"]
+      );
 
       // Section 4
-      const c4 = document.getElementById("content-4");
-      c4.innerHTML = `<p>${escapeHtml(data["4. Oración a San José"] || "")}</p>`;
+      renderPrayerSection(
+        document.getElementById("content-4"),
+        data["4. Oración a San José"]
+      );
 
       // Section 5
       const c5 = document.getElementById("content-5");
       const gozos = data["5. Gozos"] || {};
-      const coroText = gozos["Coro"] || "";
-      const gozoEntries = Object.entries(gozos).filter(([key]) => key !== "Coro");
+      const coroLines = gozos["Coro"];
+      const coroHtml = coroLines
+        ? `<div class="gozo-coro"><strong>Coro:</strong><br>${renderLinesAsHtml(coroLines)}</div>`
+        : "";
 
+      const gozoEntries = Object.entries(gozos).filter(([key]) => key !== "Coro");
       const gozosHtml = gozoEntries
-        .map(([key, verse]) => {
-          const formattedVerse = escapeHtml(verse).replace(/\n/g, "<br>");
-          const coroBlock = coroText
-            ? `<div class="gozo-coro"><strong>Coro:</strong> ${escapeHtml(coroText)}</div>`
-            : "";
-          return `
-            <div class="gozo-item">
-              <div class="gozo-title">${escapeHtml(key)}</div>
-              <p>${formattedVerse}</p>
-            </div>
-            ${coroBlock}
-          `;
-        })
+        .map(([key, verse]) => `
+          <div class="gozo-item">
+            <div class="gozo-title">${escapeHtml(key)}</div>
+            <p>${renderLinesAsHtml(verse)}</p>
+          </div>
+          ${coroHtml}
+        `)
         .join("");
 
       c5.innerHTML = `<div class="gozos-list">${gozosHtml}</div>`;
 
       // Section 6
-      const c6 = document.getElementById("content-6");
-      c6.innerHTML = `<p>${escapeHtml(data["6. Oración al Niño Jesús"] || "")}</p>`;
+      renderPrayerSection(
+        document.getElementById("content-6"),
+        data["6. Oración al Niño Jesús"]
+      );
 
       // Section 7
       const c7 = document.getElementById("content-7");
@@ -921,3 +968,4 @@
   </script>
 </body>
 </html>
+```[cite: 1, 4]
