@@ -35,6 +35,8 @@
       background-color: var(--bg-page);
       color: var(--text-main);
       min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Top bar + centered navigation & font-size controls */
@@ -130,6 +132,8 @@
     }
 
     .container {
+      flex: 1 0 auto;
+      width: 100%;
       max-width: 720px;
       margin: 0 auto;
       padding: 24px 16px 48px;
@@ -436,6 +440,15 @@
       text-decoration: underline;
     }
 
+    .site-footer {
+      flex-shrink: 0;
+      text-align: center;
+      padding: 18px 16px 28px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      opacity: 0.8;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -602,6 +615,8 @@
       <div id="content-7" class="content-box">Cargando...</div>
     </section>
   </main>
+
+  <footer class="site-footer">verzweil, 2026</footer>
 
   <script>
     const TOTAL_SECTIONS = 7;
@@ -820,7 +835,7 @@
           : "";
         frame.title = `Villancico: ${title}`;
         nowPlaying.textContent = `Reproduciendo: ${title}`;
-        externalLink.href = escapeAttr(url);
+        externalLink.href = toSafeHttpUrl(url);
       }
 
       buttons.forEach((btn) => {
@@ -915,12 +930,9 @@
         .replace(/'/g, "&#39;");
     }
 
-    function escapeAttr(value) {
-      const trimmed = String(value).trim();
-      if (/^https?:\/\//i.test(trimmed)) {
-        return escapeHtml(trimmed);
-      }
-      return "#";
+    function toSafeHttpUrl(value) {
+      const trimmed = String(value || "").trim();
+      return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
     }
 
     async function loadNovenaJson() {
