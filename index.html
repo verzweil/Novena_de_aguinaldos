@@ -363,7 +363,7 @@
       margin-top: 16px;
     }
 
-    /* Section 7 embedded player */
+    /* Section 7 MP3 audio player */
     .villancicos-player {
       display: flex;
       flex-direction: column;
@@ -399,24 +399,19 @@
       color: #fffdf9;
     }
 
-    .video-frame-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
+    .audio-player-wrap {
+      padding: 16px;
       border-radius: var(--radius-md);
-      overflow: hidden;
       border: 1px solid var(--border);
-      background: #171412;
+      background: var(--bg-card);
     }
 
-    .video-frame-wrap iframe {
+    .audio-player-wrap audio {
       width: 100%;
-      height: 100%;
-      border: 0;
       display: block;
     }
 
-    .video-meta {
+    .audio-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -425,18 +420,18 @@
       font-size: 0.92rem;
     }
 
-    .video-now-playing {
+    .audio-now-playing {
       font-weight: 700;
       color: var(--accent-dark);
     }
 
-    .video-external-link {
+    .audio-external-link {
       color: var(--secondary-dark);
       font-weight: 700;
       text-decoration: none;
     }
 
-    .video-external-link:hover {
+    .audio-external-link:hover {
       text-decoration: underline;
     }
 
@@ -717,25 +712,6 @@
       return Math.max(0, Math.round((nextDec16 - startOfToday) / msPerDay));
     }
 
-    function extractYouTubeId(url) {
-      if (!url) return "";
-      try {
-        const parsed = new URL(String(url).trim());
-        if (parsed.hostname.includes("youtu.be")) {
-          return parsed.pathname.replace(/^\/+/, "").split("/")[0];
-        }
-        if (parsed.searchParams.get("v")) {
-          return parsed.searchParams.get("v");
-        }
-        const embedMatch = parsed.pathname.match(/\/embed\/([^/?]+)/);
-        if (embedMatch) return embedMatch[1];
-      } catch (_) {
-        // Fallback below
-      }
-      const regexMatch = String(url).match(/(?:v=|\/)([0-9A-Za-z_-]{11})/);
-      return regexMatch ? regexMatch[1] : "";
-    }
-
     function renderParagraphBlocks(input) {
       if (Array.isArray(input)) {
         return input
@@ -771,7 +747,7 @@
     }
 
     function renderVillancicosPlayer(container, villancicos) {
-      const entries = Object.entries(villancicos).filter(([, url]) => Boolean(url));
+      const entries = Object.entries(villancicos).filter(([, src]) => Boolean(src));
       if (!entries.length) {
         container.innerHTML = "<p>No hay villancicos disponibles.</p>";
         return;
@@ -797,32 +773,27 @@
               .join("")}
           </div>
 
-          <div class="video-frame-wrap">
-            <iframe
-              id="villancicoFrame"
-              title="Reproductor de villancico"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowfullscreen
-            ></iframe>
+          <div class="audio-player-wrap">
+            <audio id="villancicoAudio" controls preload="metadata"></audio>
           </div>
 
-          <div class="video-meta">
-            <span id="villancicoNowPlaying" class="video-now-playing"></span>
-            <a id="villancicoExternalLink" class="video-external-link" target="_blank" rel="noopener noreferrer">
-              Abrir en YouTube &#8599;
+          <div class="audio-meta">
+            <span id="villancicoNowPlaying" class="audio-now-playing"></span>
+            <a id="villancicoExternalLink" class="audio-external-link" target="_blank" rel="noopener noreferrer">
+              Abrir / descargar MP3 &#8599;
             </a>
           </div>
         </div>
       `;
 
       const buttons = container.querySelectorAll(".villancico-btn");
-      const frame = container.querySelector("#villancicoFrame");
+      const audio = container.querySelector("#villancicoAudio");
       const nowPlaying = container.querySelector("#villancicoNowPlaying");
       const externalLink = container.querySelector("#villancicoExternalLink");
 
-      function selectSong(index) {
-        const [title, url] = entries[index];
-        const videoId = extractYouTubeId(url);
+      function selectSong(index, shouldAutoPlay = false) {
+        const [title, src] = entries[index];
+        const safeSrc = toSafeAudioSrc(src);
 
         buttons.forEach((btn, i) => {
           const active = i === index;
@@ -830,19 +801,40 @@
           btn.setAttribute("aria-selected", active ? "true" : "false");
         });
 
-        frame.src = videoId
-          ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`
-          : "";
-        frame.title = `Villancico: ${title}`;
-        nowPlaying.textContent = `Reproduciendo: ${title}`;
-        externalLink.href = toSafeHttpUrl(url);
+        audio.src = safeSrc;
+        audio.load();
+        nowPlaying.textContent = `Seleccionado: ${title}`;
+        externalLink.href = safeSrc;
+        externalLink.classList.toggle("hidden", safeSrc === "#");
+
+        if (shouldAutoPlay && safeSrc !== "#") {
+          audio.play().catch(() => {
+            // Autoplay may be blocked by browser policy
+          });
+        }
       }
 
-      buttons.forEach((btn) => {
-        btn.addEventListener("click", () => selectSong(Number(btn.dataset.index)));
+      audio.addEventListener("play", () => {
+        const activeBtn = container.querySelector(".villancico-btn.is-active");
+        const title = activeBtn ? activeBtn.textContent.trim() : "";
+        if (title) {
+          nowPlaying.textContent = `Reproduciendo: ${title}`;
+        }
       });
 
-      selectSong(0);
+      audio.addEventListener("pause", () => {
+        const activeBtn = container.querySelector(".villancico-btn.is-active");
+        const title = activeBtn ? activeBtn.textContent.trim() : "";
+        if (title && !audio.ended) {
+          nowPlaying.textContent = `Pausado: ${title}`;
+        }
+      });
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => selectSong(Number(btn.dataset.index), true));
+      });
+
+      selectSong(0, false);
     }
 
     function renderSections(rootData) {
@@ -930,9 +922,15 @@
         .replace(/'/g, "&#39;");
     }
 
-    function toSafeHttpUrl(value) {
+    function toSafeAudioSrc(value) {
       const trimmed = String(value || "").trim();
-      return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
+      if (!trimmed || /^javascript:/i.test(trimmed) || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(trimmed)) {
+        return "#";
+      }
+      if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+      }
+      return encodeURI(trimmed);
     }
 
     async function loadNovenaJson() {
