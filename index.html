@@ -363,7 +363,7 @@
       margin-top: 16px;
     }
 
-    /* Section 7 local MP3 player */
+    /* Section 7 embedded player */
     .villancicos-player {
       display: flex;
       flex-direction: column;
@@ -399,20 +399,24 @@
       color: #fffdf9;
     }
 
-    .audio-frame-wrap {
+    .video-frame-wrap {
+      position: relative;
       width: 100%;
-      padding: 16px;
+      aspect-ratio: 16 / 9;
       border-radius: var(--radius-md);
+      overflow: hidden;
       border: 1px solid var(--border);
-      background: var(--bg-card);
+      background: #171412;
     }
 
-    .audio-frame-wrap audio {
+    .video-frame-wrap iframe {
       width: 100%;
+      height: 100%;
+      border: 0;
       display: block;
     }
 
-    .audio-meta {
+    .video-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -421,9 +425,19 @@
       font-size: 0.92rem;
     }
 
-    .audio-now-playing {
+    .video-now-playing {
       font-weight: 700;
       color: var(--accent-dark);
+    }
+
+    .video-external-link {
+      color: var(--secondary-dark);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .video-external-link:hover {
+      text-decoration: underline;
     }
 
     .site-footer {
@@ -656,20 +670,9 @@
       nextBtn.disabled = !inSection || currentSection >= TOTAL_SECTIONS;
     }
 
-    function pauseVillancicoAudio() {
-      const audio = document.getElementById("villancicoAudio");
-      if (audio && !audio.paused) {
-        audio.pause();
-      }
-    }
-
     function openSection(sectionId) {
       const idNum = Number(sectionId);
       if (idNum < 1 || idNum > TOTAL_SECTIONS) return;
-
-      if (currentSection === 7 && idNum !== 7) {
-        pauseVillancicoAudio();
-      }
 
       currentSection = idNum;
       menuView.classList.add("hidden");
@@ -687,7 +690,6 @@
     }
 
     function showMenu() {
-      pauseVillancicoAudio();
       currentSection = null;
       sectionViews.forEach((view) => view.classList.remove("is-visible"));
       menuView.classList.remove("hidden");
@@ -706,238 +708,272 @@
 
     function getDaysUntilNextDec16(now = new Date()) {
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let target = new Date(now.getFullYear(), 11, 16);
-      if (startOfToday > target) {
-        target = new Date(now.getFullYear() + 1, 11, 16);
+      let targetYear = now.getFullYear();
+      if (now.getMonth() === 11 && now.getDate() > 24) {
+        targetYear += 1;
       }
-      const msPerDay = 24 * 60 * 60 * 1000;
-      return Math.round((target - startOfToday) / msPerDay);
+      const nextDec16 = new Date(targetYear, 11, 16);
+      const msPerDay = 1000 * 60 * 60 * 24;
+      return Math.max(0, Math.round((nextDec16 - startOfToday) / msPerDay));
     }
 
-    function setBanner(message, isError = false) {
-      statusBanner.textContent = message;
-      statusBanner.classList.toggle("is-error", isError);
-      statusBanner.classList.toggle("hidden", !message);
+    function extractYouTubeId(url) {
+      if (!url) return "";
+      try {
+        const parsed = new URL(String(url).trim());
+        if (parsed.hostname.includes("youtu.be")) {
+          return parsed.pathname.replace(/^\/+/, "").split("/")[0];
+        }
+        if (parsed.searchParams.get("v")) {
+          return parsed.searchParams.get("v");
+        }
+        const embedMatch = parsed.pathname.match(/\/embed\/([^/?]+)/);
+        if (embedMatch) return embedMatch[1];
+      } catch (_) {
+        // Fallback below
+      }
+      const regexMatch = String(url).match(/(?:v=|\/)([0-9A-Za-z_-]{11})/);
+      return regexMatch ? regexMatch[1] : "";
     }
 
-    function escapeHtml(text) {
-      return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function renderParagraphBlocks(input) {
+      if (Array.isArray(input)) {
+        return input
+          .map((line) => `<p>${escapeHtml(String(line || "").trim()).replace(/\n/g, "<br>")}</p>`)
+          .join("");
+      }
+      return String(input || "")
+        .split(/\n\s*\n/)
+        .map((block) => `<p>${escapeHtml(block.trim()).replace(/\n/g, "<br>")}</p>`)
+        .join("");
     }
 
-    function renderPrayerSection(container, sectionObj) {
-      if (!sectionObj) {
-        container.textContent = "Contenido no disponible.";
+    function renderLinesAsHtml(input) {
+      if (Array.isArray(input)) {
+        return input.map((line) => escapeHtml(String(line || "").trim())).join("<br>");
+      }
+      return escapeHtml(String(input || "")).replace(/\n/g, "<br>");
+    }
+
+    function renderPrayerSection(container, sectionData) {
+      if (typeof sectionData === "string") {
+        container.innerHTML = renderParagraphBlocks(sectionData);
         return;
       }
-      const paragraphs = Array.isArray(sectionObj["Oración"]) ? sectionObj["Oración"] : [];
-      const rezo = sectionObj["Rezo"] || "";
 
-      const parasHtml = paragraphs
-        .map((line) => `<p>${escapeHtml(line)}</p>`)
-        .join("");
-      const rezoHtml = rezo
-        ? `<p class="prayer-rezo"><strong>${escapeHtml(rezo)}</strong></p>`
+      const prayerHtml = renderParagraphBlocks(sectionData?.["Oración"] || []);
+      const rezoText = sectionData?.["Rezo"] || "";
+      const rezoHtml = rezoText
+        ? `<div class="gozo-coro prayer-rezo">${escapeHtml(String(rezoText).trim())}</div>`
         : "";
 
-      container.innerHTML = parasHtml + rezoHtml;
+      container.innerHTML = `${prayerHtml}${rezoHtml}`;
     }
 
-    function renderConsideraciones(container, consObj) {
-      if (!consObj) {
-        container.textContent = "Contenido no disponible.";
-        return;
-      }
-
-      const dayNum = getNovenaDayNumber();
-      if (dayNum === null) {
-        const daysLeft = getDaysUntilNextDec16();
-        container.innerHTML = `
-          <div class="countdown-box">
-            <div class="countdown-number">${daysLeft}</div>
-            <div class="countdown-sub">
-              ${daysLeft === 1 ? "día" : "días"} para el inicio de la Novena (16 de diciembre).
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const dayKey = `Día ${dayNum}`;
-      const lines = Array.isArray(consObj[dayKey]) ? consObj[dayKey] : [];
-      const parasHtml = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
-      container.innerHTML = `
-        <span class="day-badge">${escapeHtml(dayKey)}</span>
-        ${parasHtml || "<p>Consideración no disponible para este día.</p>"}
-      `;
-    }
-
-    function renderGozos(container, gozosObj) {
-      if (!gozosObj) {
-        container.textContent = "Contenido no disponible.";
-        return;
-      }
-
-      const coro = Array.isArray(gozosObj["Coro"]) ? gozosObj["Coro"] : [];
-      const entries = Object.entries(gozosObj).filter(([key]) => key !== "Coro");
-
-      const coroHtml = coro.length
-        ? `<div class="gozo-coro">${coro.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>`
-        : "";
-
-      const itemsHtml = entries
-        .map(([title, lines]) => {
-          const arr = Array.isArray(lines) ? lines : [lines];
-          return `
-            <div class="gozo-item">
-              <div class="gozo-title">${escapeHtml(title)}</div>
-              ${arr.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
-            </div>
-          `;
-        })
-        .join("");
-
-      container.innerHTML = `<div class="gozos-list">${coroHtml}${itemsHtml}</div>`;
-    }
-
-    function renderVillancicos(container, villancicosObj) {
-      const entries = villancicosObj && typeof villancicosObj === "object"
-        ? Object.entries(villancicosObj)
-        : [];
-
+    function renderVillancicosPlayer(container, villancicos) {
+      const entries = Object.entries(villancicos).filter(([, url]) => Boolean(url));
       if (!entries.length) {
-        container.textContent = "No hay villancicos configurados.";
+        container.innerHTML = "<p>No hay villancicos disponibles.</p>";
         return;
       }
-
-      const buttonsHtml = entries
-        .map(([title, src], idx) => `
-          <button
-            type="button"
-            class="villancico-btn${idx === 0 ? " is-active" : ""}"
-            data-src="${escapeHtml(src)}"
-            data-title="${escapeHtml(title)}"
-          >
-            ${escapeHtml(title)}
-          </button>
-        `)
-        .join("");
-
-      const [firstTitle, firstSrc] = entries[0];
 
       container.innerHTML = `
         <div class="villancicos-player">
-          <div class="villancicos-selector" id="villancicosSelector">
-            ${buttonsHtml}
+          <div class="villancicos-selector" role="tablist" aria-label="Seleccionar villancico">
+            ${entries
+              .map(
+                ([title], index) => `
+                  <button
+                    type="button"
+                    class="villancico-btn ${index === 0 ? "is-active" : ""}"
+                    data-index="${index}"
+                    role="tab"
+                    aria-selected="${index === 0 ? "true" : "false"}"
+                  >
+                    ${escapeHtml(title)}
+                  </button>
+                `
+              )
+              .join("")}
           </div>
-          <div class="audio-frame-wrap">
-            <audio id="villancicoAudio" controls preload="metadata" src="${escapeHtml(firstSrc)}">
-              Tu navegador no soporta reproducción de audio MP3.
-            </audio>
+
+          <div class="video-frame-wrap">
+            <iframe
+              id="villancicoFrame"
+              title="Reproductor de villancico"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+            ></iframe>
           </div>
-          <div class="audio-meta">
-            <span class="audio-now-playing" id="audioNowPlaying">Seleccionado: ${escapeHtml(firstTitle)}</span>
-            <span id="audioFilePath">${escapeHtml(firstSrc)}</span>
+
+          <div class="video-meta">
+            <span id="villancicoNowPlaying" class="video-now-playing"></span>
+            <a id="villancicoExternalLink" class="video-external-link" target="_blank" rel="noopener noreferrer">
+              Abrir en YouTube &#8599;
+            </a>
           </div>
         </div>
       `;
 
-      const selector = document.getElementById("villancicosSelector");
-      const audio = document.getElementById("villancicoAudio");
-      const nowPlaying = document.getElementById("audioNowPlaying");
-      const filePath = document.getElementById("audioFilePath");
+      const buttons = container.querySelectorAll(".villancico-btn");
+      const frame = container.querySelector("#villancicoFrame");
+      const nowPlaying = container.querySelector("#villancicoNowPlaying");
+      const externalLink = container.querySelector("#villancicoExternalLink");
 
-      selector.addEventListener("click", (event) => {
-        const btn = event.target.closest(".villancico-btn");
-        if (!btn) return;
+      function selectSong(index) {
+        const [title, url] = entries[index];
+        const videoId = extractYouTubeId(url);
 
-        selector.querySelectorAll(".villancico-btn").forEach((b) => b.classList.remove("is-active"));
-        btn.classList.add("is-active");
-
-        const src = btn.dataset.src;
-        const title = btn.dataset.title;
-        audio.src = src;
-        nowPlaying.textContent = `Seleccionado: ${title}`;
-        filePath.textContent = src;
-        audio.play().catch(() => {
-          // Autoplay may be blocked by browser policy until user interacts
+        buttons.forEach((btn, i) => {
+          const active = i === index;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
         });
+
+        frame.src = videoId
+          ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`
+          : "";
+        frame.title = `Villancico: ${title}`;
+        nowPlaying.textContent = `Reproduciendo: ${title}`;
+        externalLink.href = toSafeHttpUrl(url);
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => selectSong(Number(btn.dataset.index)));
       });
+
+      selectSong(0);
     }
 
-    function renderAllSections(data) {
-      const root = data["Novena de aguinaldos"] || data;
+    function renderSections(rootData) {
+      const data = rootData["Novena de aguinaldos"] || rootData;
 
+      // Section 1
       renderPrayerSection(
         document.getElementById("content-1"),
-        root["1. Oración para todos los días"]
+        data["1. Oración para todos los días"]
       );
-      renderConsideraciones(
-        document.getElementById("content-2"),
-        root["2. Consideraciones para cada día"]
-      );
+
+      // Section 2
+      const c2 = document.getElementById("content-2");
+      const considerations = data["2. Consideraciones para cada día"] || {};
+      const dayNum = getNovenaDayNumber();
+
+      if (dayNum !== null) {
+        const dayKey = `Día ${dayNum}`;
+        c2.innerHTML = `
+          <span class="day-badge">${dayKey} de 9</span>
+          ${renderParagraphBlocks(considerations[dayKey] || [])}
+        `;
+      } else {
+        const daysLeft = getDaysUntilNextDec16();
+        c2.innerHTML = `
+          <div class="countdown-box">
+            <div class="countdown-number">${daysLeft} ${daysLeft === 1 ? "día" : "días"}</div>
+            <p class="countdown-sub">
+              para el próximo inicio de la novena (16 de diciembre).
+            </p>
+          </div>
+        `;
+      }
+
+      // Section 3
       renderPrayerSection(
         document.getElementById("content-3"),
-        root["3. Oración a la Santísima Virgen"]
+        data["3. Oración a la Santísima Virgen"]
       );
+
+      // Section 4
       renderPrayerSection(
         document.getElementById("content-4"),
-        root["4. Oración a San José"]
+        data["4. Oración a San José"]
       );
-      renderGozos(
-        document.getElementById("content-5"),
-        root["5. Gozos"]
-      );
+
+      // Section 5
+      const c5 = document.getElementById("content-5");
+      const gozos = data["5. Gozos"] || {};
+      const coroLines = gozos["Coro"];
+      const coroHtml = coroLines
+        ? `<div class="gozo-coro"><strong>Coro:</strong><br>${renderLinesAsHtml(coroLines)}</div>`
+        : "";
+
+      const gozoEntries = Object.entries(gozos).filter(([key]) => key !== "Coro");
+      const gozosHtml = gozoEntries
+        .map(([key, verse]) => `
+          <div class="gozo-item">
+            <div class="gozo-title">${escapeHtml(key)}</div>
+            <p>${renderLinesAsHtml(verse)}</p>
+          </div>
+          ${coroHtml}
+        `)
+        .join("");
+
+      c5.innerHTML = `<div class="gozos-list">${gozosHtml}</div>`;
+
+      // Section 6
       renderPrayerSection(
         document.getElementById("content-6"),
-        root["6. Oración al Niño Jesús"]
+        data["6. Oración al Niño Jesús"]
       );
-      renderVillancicos(
-        document.getElementById("content-7"),
-        root["7. Villancicos"]
-      );
+
+      // Section 7
+      const c7 = document.getElementById("content-7");
+      renderVillancicosPlayer(c7, data["7. Villancicos"] || {});
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toSafeHttpUrl(value) {
+      const trimmed = String(value || "").trim();
+      return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
     }
 
     async function loadNovenaJson() {
       try {
-        const response = await fetch(JSON_URL, { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+        const res = await fetch(JSON_URL, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
         }
-        novenaData = await response.json();
-        setBanner("", false);
-        renderAllSections(novenaData);
+        novenaData = await res.json();
+        renderSections(novenaData);
+        statusBanner.classList.add("hidden");
       } catch (err) {
-        setBanner(
-          `No se pudo cargar Textos_Novena.json (${err.message}). Revisa que el JSON sea válido y que exista en la raíz del repositorio.`,
-          true
-        );
-        for (let i = 1; i <= TOTAL_SECTIONS; i++) {
-          const box = document.getElementById(`content-${i}`);
-          if (box) box.textContent = "Error al cargar el contenido.";
-        }
+        statusBanner.textContent =
+          "No se pudo cargar Textos_Novena.json. Si abres el archivo localmente, usa un servidor local o GitHub Pages.";
+        statusBanner.classList.remove("hidden");
+        statusBanner.classList.add("is-error");
       }
     }
 
-    // Event listeners
     tiles.forEach((tile) => {
-      tile.addEventListener("click", () => openSection(tile.dataset.section));
+      tile.addEventListener("click", () => {
+        openSection(tile.dataset.section);
+      });
     });
 
     backBtn.addEventListener("click", showMenu);
+
     nextBtn.addEventListener("click", () => {
       if (currentSection !== null && currentSection < TOTAL_SECTIONS) {
         openSection(currentSection + 1);
       }
     });
 
-    decreaseFontBtn.addEventListener("click", () => applyFontSize(currentFontSize - FONT_STEP));
-    increaseFontBtn.addEventListener("click", () => applyFontSize(currentFontSize + FONT_STEP));
+    decreaseFontBtn.addEventListener("click", () => {
+      applyFontSize(currentFontSize - FONT_STEP);
+    });
 
-    // Initial setup
+    increaseFontBtn.addEventListener("click", () => {
+      applyFontSize(currentFontSize + FONT_STEP);
+    });
+
     applyFontSize(currentFontSize);
     updateNavButtons();
     loadNovenaJson();
