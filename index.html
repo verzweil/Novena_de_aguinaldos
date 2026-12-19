@@ -705,4 +705,242 @@
     }
 
     function getDaysUntilNextDec16(now = new Date()) {
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(),
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let target = new Date(now.getFullYear(), 11, 16);
+      if (startOfToday > target) {
+        target = new Date(now.getFullYear() + 1, 11, 16);
+      }
+      const msPerDay = 24 * 60 * 60 * 1000;
+      return Math.round((target - startOfToday) / msPerDay);
+    }
+
+    function setBanner(message, isError = false) {
+      statusBanner.textContent = message;
+      statusBanner.classList.toggle("is-error", isError);
+      statusBanner.classList.toggle("hidden", !message);
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderPrayerSection(container, sectionObj) {
+      if (!sectionObj) {
+        container.textContent = "Contenido no disponible.";
+        return;
+      }
+      const paragraphs = Array.isArray(sectionObj["Oración"]) ? sectionObj["Oración"] : [];
+      const rezo = sectionObj["Rezo"] || "";
+
+      const parasHtml = paragraphs
+        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .join("");
+      const rezoHtml = rezo
+        ? `<p class="prayer-rezo"><strong>${escapeHtml(rezo)}</strong></p>`
+        : "";
+
+      container.innerHTML = parasHtml + rezoHtml;
+    }
+
+    function renderConsideraciones(container, consObj) {
+      if (!consObj) {
+        container.textContent = "Contenido no disponible.";
+        return;
+      }
+
+      const dayNum = getNovenaDayNumber();
+      if (dayNum === null) {
+        const daysLeft = getDaysUntilNextDec16();
+        container.innerHTML = `
+          <div class="countdown-box">
+            <div class="countdown-number">${daysLeft}</div>
+            <div class="countdown-sub">
+              ${daysLeft === 1 ? "día" : "días"} para el inicio de la Novena (16 de diciembre).
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const dayKey = `Día ${dayNum}`;
+      const lines = Array.isArray(consObj[dayKey]) ? consObj[dayKey] : [];
+      const parasHtml = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+      container.innerHTML = `
+        <span class="day-badge">${escapeHtml(dayKey)}</span>
+        ${parasHtml || "<p>Consideración no disponible para este día.</p>"}
+      `;
+    }
+
+    function renderGozos(container, gozosObj) {
+      if (!gozosObj) {
+        container.textContent = "Contenido no disponible.";
+        return;
+      }
+
+      const coro = Array.isArray(gozosObj["Coro"]) ? gozosObj["Coro"] : [];
+      const entries = Object.entries(gozosObj).filter(([key]) => key !== "Coro");
+
+      const coroHtml = coro.length
+        ? `<div class="gozo-coro">${coro.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>`
+        : "";
+
+      const itemsHtml = entries
+        .map(([title, lines]) => {
+          const arr = Array.isArray(lines) ? lines : [lines];
+          return `
+            <div class="gozo-item">
+              <div class="gozo-title">${escapeHtml(title)}</div>
+              ${arr.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
+            </div>
+          `;
+        })
+        .join("");
+
+      container.innerHTML = `<div class="gozos-list">${coroHtml}${itemsHtml}</div>`;
+    }
+
+    function renderVillancicos(container, villancicosObj) {
+      const entries = villancicosObj && typeof villancicosObj === "object"
+        ? Object.entries(villancicosObj)
+        : [];
+
+      if (!entries.length) {
+        container.textContent = "No hay villancicos configurados.";
+        return;
+      }
+
+      const buttonsHtml = entries
+        .map(([title, src], idx) => `
+          <button
+            type="button"
+            class="villancico-btn${idx === 0 ? " is-active" : ""}"
+            data-src="${escapeHtml(src)}"
+            data-title="${escapeHtml(title)}"
+          >
+            ${escapeHtml(title)}
+          </button>
+        `)
+        .join("");
+
+      const [firstTitle, firstSrc] = entries[0];
+
+      container.innerHTML = `
+        <div class="villancicos-player">
+          <div class="villancicos-selector" id="villancicosSelector">
+            ${buttonsHtml}
+          </div>
+          <div class="audio-frame-wrap">
+            <audio id="villancicoAudio" controls preload="metadata" src="${escapeHtml(firstSrc)}">
+              Tu navegador no soporta reproducción de audio MP3.
+            </audio>
+          </div>
+          <div class="audio-meta">
+            <span class="audio-now-playing" id="audioNowPlaying">Seleccionado: ${escapeHtml(firstTitle)}</span>
+            <span id="audioFilePath">${escapeHtml(firstSrc)}</span>
+          </div>
+        </div>
+      `;
+
+      const selector = document.getElementById("villancicosSelector");
+      const audio = document.getElementById("villancicoAudio");
+      const nowPlaying = document.getElementById("audioNowPlaying");
+      const filePath = document.getElementById("audioFilePath");
+
+      selector.addEventListener("click", (event) => {
+        const btn = event.target.closest(".villancico-btn");
+        if (!btn) return;
+
+        selector.querySelectorAll(".villancico-btn").forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+
+        const src = btn.dataset.src;
+        const title = btn.dataset.title;
+        audio.src = src;
+        nowPlaying.textContent = `Seleccionado: ${title}`;
+        filePath.textContent = src;
+        audio.play().catch(() => {
+          // Autoplay may be blocked by browser policy until user interacts
+        });
+      });
+    }
+
+    function renderAllSections(data) {
+      const root = data["Novena de aguinaldos"] || data;
+
+      renderPrayerSection(
+        document.getElementById("content-1"),
+        root["1. Oración para todos los días"]
+      );
+      renderConsideraciones(
+        document.getElementById("content-2"),
+        root["2. Consideraciones para cada día"]
+      );
+      renderPrayerSection(
+        document.getElementById("content-3"),
+        root["3. Oración a la Santísima Virgen"]
+      );
+      renderPrayerSection(
+        document.getElementById("content-4"),
+        root["4. Oración a San José"]
+      );
+      renderGozos(
+        document.getElementById("content-5"),
+        root["5. Gozos"]
+      );
+      renderPrayerSection(
+        document.getElementById("content-6"),
+        root["6. Oración al Niño Jesús"]
+      );
+      renderVillancicos(
+        document.getElementById("content-7"),
+        root["7. Villancicos"]
+      );
+    }
+
+    async function loadNovenaJson() {
+      try {
+        const response = await fetch(JSON_URL, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        novenaData = await response.json();
+        setBanner("", false);
+        renderAllSections(novenaData);
+      } catch (err) {
+        setBanner(
+          `No se pudo cargar Textos_Novena.json (${err.message}). Revisa que el JSON sea válido y que exista en la raíz del repositorio.`,
+          true
+        );
+        for (let i = 1; i <= TOTAL_SECTIONS; i++) {
+          const box = document.getElementById(`content-${i}`);
+          if (box) box.textContent = "Error al cargar el contenido.";
+        }
+      }
+    }
+
+    // Event listeners
+    tiles.forEach((tile) => {
+      tile.addEventListener("click", () => openSection(tile.dataset.section));
+    });
+
+    backBtn.addEventListener("click", showMenu);
+    nextBtn.addEventListener("click", () => {
+      if (currentSection !== null && currentSection < TOTAL_SECTIONS) {
+        openSection(currentSection + 1);
+      }
+    });
+
+    decreaseFontBtn.addEventListener("click", () => applyFontSize(currentFontSize - FONT_STEP));
+    increaseFontBtn.addEventListener("click", () => applyFontSize(currentFontSize + FONT_STEP));
+
+    // Initial setup
+    applyFontSize(currentFontSize);
+    updateNavButtons();
+    loadNovenaJson();
+  </script>
+</body>
+</html>
