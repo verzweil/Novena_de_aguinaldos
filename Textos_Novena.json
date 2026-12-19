@@ -176,10 +176,20 @@
 		},
 	"7. Villancicos":
 		{
-			"Mi burrito sabanero": "https://www.youtube.com/watch?v=k6vN9p4tLlM",
-			"A la nanita nana": "https://www.youtube.com/watch?v=xy6Im3UChBU",
-			"Los peces en el río": "https://www.youtube.com/watch?v=Ku6Ow3iVQrU",
-			"Tutaina": "https://www.youtube.com/watch?v=WI2-bvd0mxM"
+			"Tutaina": "Snds/01-Tutaina.mp3",
+			"Antón": "Snds/02-Anton.mp3",
+			"Zagalillos": "Snds/03-Zagalillos.mp3",
+			"A Belén Pastores": "Snds/04-Pastores.mp3",
+			"A la nanita nana": "Snds/05-Nanita.mp3",
+			"Los peces en el río": "Snds/06-Peces.mp3",
+			"Mi burrito sabanero": "Snds/07-Burrito.mp3",
+			"Vamos vamos pastorcitos": "Snds/08-Vamos.mp3",
+			"Noche de paz": "Snds/09-Noche.mp3",
+			"Tamborilero": "Snds/10-Tamborilero.mp3",
+			"Campana sobre campana": "Snds/11-Campana.mp3",
+			"Ven a cantar": "Snds/12-Ven.mp3",
+			"Hacia Belén va una burra": "Snds/13-Belen.mp3",
+			"Cascabel": "Snds/14-Cascabel.mp3"
 		}
 	}
 }
