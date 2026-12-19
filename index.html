@@ -624,7 +624,7 @@
     const MAX_FONT_SIZE = 24;
     const FONT_STEP = 1;
     const FONT_STORAGE_KEY = "novena_font_size_px";
-    const JSON_URL = "./Novena%20de%20aguinaldos.json";
+    const JSON_URL = "./Textos_Novena.json";
 
     const menuView = document.getElementById("menuView");
     const statusBanner = document.getElementById("statusBanner");
@@ -946,7 +946,7 @@
         statusBanner.classList.add("hidden");
       } catch (err) {
         statusBanner.textContent =
-          "No se pudo cargar Novena de aguinaldos.json. Si abres el archivo localmente, usa un servidor local o GitHub Pages.";
+          "No se pudo cargar Textos_Novena.json. Si abres el archivo localmente, usa un servidor local o GitHub Pages.";
         statusBanner.classList.remove("hidden");
         statusBanner.classList.add("is-error");
       }
